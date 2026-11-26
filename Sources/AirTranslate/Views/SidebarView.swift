@@ -346,6 +346,7 @@ struct ConsoleBarView: View {
     var body: some View {
         HStack(spacing: AirTranslateDesign.Spacing.sm) {
             ConsoleCaptureControls(session: session)
+            screenTextButton
 
             consoleDivider
             if !isConfigurationAvailable {
@@ -383,6 +384,22 @@ struct ConsoleBarView: View {
         .popover(isPresented: $showsVolume, arrowEdge: .bottom) {
             volumePopover
         }
+    }
+
+    private var screenTextButton: some View {
+        let isActive = session.isReadingScreenText || session.isPickingScreenTextRegion
+        let title = isActive ? AppText.stopReadingScreenText : AppText.readScreenText
+        return Button {
+            session.toggleScreenTextReading()
+        } label: {
+            Image(systemName: isActive ? "stop.circle.fill" : "text.viewfinder")
+                .foregroundStyle(isActive ? AirTranslateDesign.Palette.danger : .primary)
+        }
+        .buttonStyle(AirIconButton())
+        .airFocusRing(cornerRadius: 18)
+        .disabled(!isActive && (session.isRunning || session.isStarting))
+        .help(isActive ? title : AppText.readScreenTextHelp)
+        .accessibilityLabel(title)
     }
 
     @ViewBuilder
