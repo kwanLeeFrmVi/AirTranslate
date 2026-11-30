@@ -143,6 +143,8 @@ private struct ContentStatusOverlaysView: View {
             session.startCapturePermissionSetup()
         case .retry:
             session.start()
+        case .retryScreenTextReading:
+            session.startScreenTextReading()
         }
     }
 }
@@ -276,7 +278,7 @@ private struct CaptureStartFailureView: View {
         case .apiKeys: AppText.openAPIKeySettings
         case .generalSettings: NariCopy.chooseGAModel
         case .privacy: PermissionSetupCopy.start
-        case .retry: AppText.retry
+        case .retry, .retryScreenTextReading: AppText.retry
         }
     }
 }
