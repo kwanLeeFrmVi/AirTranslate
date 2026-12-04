@@ -38,7 +38,7 @@ private struct CaptionTranscriptFeed: View {
     }
 
     private var latestLineKey: LatestLineKey? {
-        session.lines.last.map { LatestLineKey(id: $0.id, revision: $0.revision) }
+        session.displayLines.last.map { LatestLineKey(id: $0.id, revision: $0.revision) }
     }
 
     private var tracksLineFrames: Bool {
@@ -68,16 +68,12 @@ private struct CaptionTranscriptFeed: View {
         return AppText.noCaptionsDescription
     }
 
-    private var visibleRange: Range<Int> {
-        session.captionHistorySize.range(count: session.lines.count, pinned: viewportState.pinnedPage)
-    }
-
     private func showPage(_ page: Range<Int>) {
         longSessionAutoScrollTask?.cancel()
         longSessionAutoScrollTask = nil
         restorationAnchor = nil
         viewportState.returnToLatest()
-        let latest = session.captionHistorySize.range(count: session.lines.count, pinned: nil)
+        let latest = session.captionHistorySize.range(count: session.displayLines.count, pinned: nil)
         if page != latest {
             viewportState.pinnedPage = page
         }
@@ -86,7 +82,8 @@ private struct CaptionTranscriptFeed: View {
 
     @ViewBuilder
     private var pageContent: some View {
-        let range = visibleRange
+        let lines = session.displayLines
+        let range = session.captionHistorySize.range(count: lines.count, pinned: viewportState.pinnedPage)
         if range.lowerBound > 0 {
             Button {
                 showPage(session.captionHistorySize.earlier(than: range))
@@ -97,15 +94,16 @@ private struct CaptionTranscriptFeed: View {
             .accessibilityIdentifier("earlierCaptions")
             .frame(maxWidth: .infinity)
         }
-        if session.shouldShowTranscript && session.lines.isEmpty {
+        if session.shouldShowTranscript && lines.isEmpty {
             WaitingForTranscriptBanner(session: session)
         }
-        ForEach(session.lines[range]) { line in
+        ForEach(lines[range]) { line in
             CaptionLineView(
                 line: line,
                 sessionID: session.diagnosticsSessionID,
                 showsTranslationPane: session.shouldShowTranslationPane,
-                isLive: session.isRunning && line.id == session.lines.last?.id && !line.isFinal
+                isLive: session.isRunning && !line.isFinal
+                    && (line.meetingRole != nil || line.id == lines.last?.id)
             )
             .equatable()
             .id(line.id)
@@ -121,9 +119,9 @@ private struct CaptionTranscriptFeed: View {
             }
             .transition(.opacity)
         }
-        if range.upperBound < session.lines.count {
+        if range.upperBound < lines.count {
             Button {
-                showPage(session.captionHistorySize.newer(than: range, count: session.lines.count))
+                showPage(session.captionHistorySize.newer(than: range, count: lines.count))
             } label: {
                 Label(CaptionHistorySize.next, systemImage: "chevron.down")
             }
@@ -240,7 +238,7 @@ private struct CaptionTranscriptFeed: View {
                     }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    if !session.lines.isEmpty, viewportState.pinnedPage != nil || !viewportState.followState.isFollowingLatest {
+                    if session.hasTranscriptContent, viewportState.pinnedPage != nil || !viewportState.followState.isFollowingLatest {
                         Button {
                             longSessionAutoScrollTask?.cancel()
                             longSessionAutoScrollTask = nil
@@ -446,6 +444,15 @@ private struct CaptionLineView: View, Equatable {
                 Text(Self.timestampFormatter.string(from: line.createdAt))
                     .font(AirTranslateDesign.Typography.meta.monospacedDigit())
                     .foregroundStyle(AirTranslateDesign.Palette.textTertiary)
+
+                if let meetingRole = line.meetingRole {
+                    AirChip(
+                        text: meetingRole.title,
+                        systemImage: meetingRole == .me ? "mic.fill" : "speaker.wave.2.fill",
+                        tint: meetingRole == .me ? AirTranslateDesign.Palette.accent : AirTranslateDesign.Palette.textSecondary
+                    )
+                    .accessibilityLabel(meetingRole.title)
+                }
 
                 if let speakerLabel = line.speakerLabel {
                     AirChip(

@@ -354,7 +354,7 @@ struct ConsoleBarView: View {
             }
             audioSourceControl
 
-            if session.audioInputSource == .microphone {
+            if session.audioInputSource.usesMicrophone {
                 microphoneControl
             }
 
@@ -415,22 +415,24 @@ struct ConsoleBarView: View {
             LockedConsoleSummary(
                 title: AppText.audioInputSource,
                 value: session.audioInputSource.title,
-                systemImage: session.audioInputSource == .microphone ? "mic.fill" : "speaker.wave.2.fill"
+                systemImage: session.audioInputSource.systemImage
             )
         } else {
             Picker(AppText.audioInputSource, selection: audioInputSourceBinding) {
                 ForEach(AudioInputSource.allCases) { source in
-                    Image(systemName: source == .microphone ? "mic.fill" : "speaker.wave.2.fill")
+                    Image(systemName: source.systemImage)
                         .accessibilityLabel(source.title)
                         .tag(source)
                 }
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .frame(width: 82)
+            .frame(width: 112)
             .allowsHitTesting(isConfigurationAvailable)
             .accessibilityRespondsToUserInteraction(isConfigurationAvailable)
-            .help("\(AppText.audioInputSource): \(session.audioInputSource.title)")
+            .help(session.audioInputSource == .meeting
+                ? AppText.meetingInputDetail
+                : "\(AppText.audioInputSource): \(session.audioInputSource.title)")
             .accessibilityLabel(AppText.audioInputSource)
             .accessibilityValue(session.audioInputSource.title)
         }

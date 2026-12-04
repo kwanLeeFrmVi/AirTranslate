@@ -425,9 +425,13 @@ struct SettingsView: View {
                 )
             }
 
+            if session.audioInputSource == .meeting {
+                SettingsNoticeRow(text: AppText.meetingInputDetail, systemImage: "person.2.wave.2")
+            }
+
             SettingsControlRow(
                 title: AppText.microphoneInputDevice,
-                detail: session.audioInputSource == .microphone
+                detail: session.audioInputSource.usesMicrophone
                     ? SettingsCopy.microphoneDeviceDetail
                     : SettingsCopy.microphoneDeviceUnavailableForSystemAudioDetail,
                 systemImage: "mic"
@@ -439,7 +443,7 @@ struct SettingsView: View {
                 }
                 .labelsHidden()
                 .frame(width: 220)
-                .disabled(isSessionConfigurationLocked || session.audioInputSource != .microphone)
+                .disabled(isSessionConfigurationLocked || !session.audioInputSource.usesMicrophone)
             }
         }
     }
