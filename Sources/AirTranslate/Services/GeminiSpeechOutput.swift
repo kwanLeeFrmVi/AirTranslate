@@ -228,8 +228,17 @@ final class GeminiSpeechOutput: NSObject, AVAudioPlayerDelegate {
             throw GeminiSpeechOutputError.requestFailed
         }
 
+        return try audioData(fromResponse: responseData)
+    }
+
+    /// The WAV audio in an Interactions response: the first audio item in `steps`,
+    /// or the older top-level `output_audio`.
+    nonisolated static func audioData(fromResponse responseData: Data) throws -> Data {
         let interaction = try decoder.decode(GeminiSpeechInteractionResponse.self, from: responseData)
-        guard let encodedAudio = interaction.outputAudio?.data,
+        let stepAudio = interaction.steps?.lazy
+            .flatMap { $0.content ?? [] }
+            .first { $0.type == "audio" && $0.data != nil }?.data
+        guard let encodedAudio = stepAudio ?? interaction.outputAudio?.data,
               let audioData = Data(base64Encoded: encodedAudio),
               audioData.starts(with: Data("RIFF".utf8)),
               audioData.count > 44 else {
@@ -303,10 +312,21 @@ final class GeminiSpeechOutputRejectRedirects: NSObject, URLSessionTaskDelegate 
 }
 
 private struct GeminiSpeechInteractionResponse: Decodable {
+    let steps: [Step]?
     let outputAudio: OutputAudio?
 
     enum CodingKeys: String, CodingKey {
+        case steps
         case outputAudio = "output_audio"
+    }
+
+    struct Step: Decodable {
+        let content: [Content]?
+    }
+
+    struct Content: Decodable {
+        let type: String?
+        let data: String?
     }
 
     struct OutputAudio: Decodable {
