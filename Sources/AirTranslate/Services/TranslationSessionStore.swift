@@ -737,6 +737,24 @@ final class TranslationSessionStore {
             stopSpeaking()
         }
     }
+    private(set) var isOmniVoiceInstalled = OmniVoiceSynthesizer.isInstalled
+    private(set) var isOmniVoiceInstalling = false
+    private(set) var omniVoiceInstallationError: String?
+
+    func installOmniVoice() async {
+        guard !isOmniVoiceInstalling else { return }
+        isOmniVoiceInstalling = true
+        omniVoiceInstallationError = nil
+        defer { isOmniVoiceInstalling = false }
+        do {
+            try await omniVoiceSpeechOutput.install()
+            isOmniVoiceInstalled = true
+        } catch {
+            isOmniVoiceInstalled = false
+            omniVoiceInstallationError = error.localizedDescription
+        }
+    }
+
     var isDubbingEnabled = false {
         didSet {
             if isMeetingMicLane, isDubbingEnabled {
@@ -1770,6 +1788,7 @@ final class TranslationSessionStore {
     private let openAITranslator = OpenAITranslationService()
     private let foundationTranscriptPolisher = FoundationTranscriptPolisher()
     private let speechOutput = TranslatedSpeechOutput()
+    private let omniVoiceSpeechOutput = OmniVoiceSpeechOutput()
     private let geminiSpeechOutput = GeminiSpeechOutput()
     private let maiSpeechOutput = MAIVoiceSpeechOutput()
     private let openAIRealtimeAudioOutput = OpenAIRealtimeAudioOutput()
@@ -2079,6 +2098,10 @@ final class TranslationSessionStore {
             : transcriptsDirectoryURL
         self.transcriptCheckpointInterval = transcriptCheckpointInterval
         restoreSelectedSettings()
+        omniVoiceSpeechOutput.onFailure = { [weak self] error in
+            if case OmniVoiceError.modelMissing = error { self?.isOmniVoiceInstalled = false }
+            self?.statusMessage = error.localizedDescription
+        }
         geminiSpeechOutput.onFailure = { [weak self] in
             self?.statusMessage = AppText.geminiSpeechOutputFailed
         }
@@ -3451,6 +3474,7 @@ final class TranslationSessionStore {
         if devices != speechOutputDevices { speechOutputDevices = devices }
         let uid = selectedSpeechOutputDeviceUID
         speechOutput.setOutputDevice(uid: uid)
+        omniVoiceSpeechOutput.setOutputDevice(uid: uid)
         geminiSpeechOutput.setOutputDevice(uid: uid)
         maiSpeechOutput.setOutputDevice(uid: uid)
         openAIRealtimeAudioOutput.setOutputDevice(uid: uid)
@@ -10386,6 +10410,8 @@ final class TranslationSessionStore {
         switch speechSynthesisModel {
         case .appleSystem:
             speechOutput.speak(text, language: targetLanguage, voiceID: appleVoiceID)
+        case .omniVoice:
+            omniVoiceSpeechOutput.speak(text, language: targetLanguage)
         case .gemini38Flash, .gemini38FlashLite:
             geminiSpeechOutput.speak(text, model: speechSynthesisModel)
         case .maiVoice21, .maiVoice21Flash:
@@ -10449,6 +10475,7 @@ final class TranslationSessionStore {
 
     private func stopSpeaking() {
         speechOutput.stop()
+        omniVoiceSpeechOutput.stop()
         geminiSpeechOutput.stop()
         maiSpeechOutput.stop()
         openAIRealtimeAudioOutput.stop()
@@ -10456,6 +10483,7 @@ final class TranslationSessionStore {
 
     private func applyTranslatedVoiceVolume() {
         speechOutput.setVolume(translatedVoiceVolume)
+        omniVoiceSpeechOutput.setVolume(translatedVoiceVolume)
         geminiSpeechOutput.setVolume(translatedVoiceVolume)
         maiSpeechOutput.setVolume(translatedVoiceVolume)
         openAIRealtimeAudioOutput.setVolume(translatedVoiceVolume)
