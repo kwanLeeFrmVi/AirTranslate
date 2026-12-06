@@ -1338,6 +1338,13 @@ final class TranslationSessionStore {
     var maiVoiceName = "" {
         didSet { persistSelectedSettings(); stopSpeaking() }
     }
+    var geminiTTSVoiceName = GeminiSpeechOutput.defaultVoice {
+        didSet {
+            guard geminiTTSVoiceName != oldValue else { return }
+            persistSelectedSettings()
+            stopSpeaking()
+        }
+    }
     private(set) var availableMAIVoices: [String] = []
     private(set) var maiVoiceCatalogMessage: String?
 
@@ -6039,6 +6046,7 @@ final class TranslationSessionStore {
         maiStreamingEndpoint = defaults.string(forKey: "maiStreamingEndpoint") ?? ""
         maiStreamingDeployment = defaults.string(forKey: "maiStreamingDeployment") ?? ""
         maiVoiceName = defaults.string(forKey: "maiVoiceName") ?? ""
+        geminiTTSVoiceName = defaults.string(forKey: "geminiTTSVoiceName") ?? GeminiSpeechOutput.defaultVoice
         let restoredHyMTMode = defaults.bool(forKey: "hyMTEnabled")
         let restoredCohereMode = defaults.bool(forKey: SettingsKey.cohereEnabled)
         cohereTranscribeModel = defaults.string(forKey: SettingsKey.cohereTranscribeModel)
@@ -6173,6 +6181,7 @@ final class TranslationSessionStore {
         defaults.set(maiStreamingEndpoint, forKey: "maiStreamingEndpoint")
         defaults.set(maiStreamingDeployment, forKey: "maiStreamingDeployment")
         defaults.set(maiVoiceName, forKey: "maiVoiceName")
+        defaults.set(geminiTTSVoiceName, forKey: "geminiTTSVoiceName")
         defaults.set(metaTranscriptionModel.id, forKey: SettingsKey.metaTranscriptionModelID)
         defaults.set(qwenTranslationModel.rawValue, forKey: "qwenTranslationModelID")
         defaults.set((qwenTranslationModel.isEnabled ? qwenTranslationModel : preferredQwenModel).rawValue,
@@ -10413,7 +10422,7 @@ final class TranslationSessionStore {
         case .omniVoice:
             omniVoiceSpeechOutput.speak(text, language: targetLanguage)
         case .gemini38Flash, .gemini38FlashLite:
-            geminiSpeechOutput.speak(text, model: speechSynthesisModel)
+            geminiSpeechOutput.speak(text, model: speechSynthesisModel, voice: geminiTTSVoiceName)
         case .maiVoice21, .maiVoice21Flash:
             maiSpeechOutput.speak(text, model: speechSynthesisModel, language: targetLanguage, voiceName: maiVoiceName)
         }
