@@ -68,7 +68,9 @@ SIGN_IDENTITY="$(select_code_sign_identity)"
 if [[ -n "$SIGN_IDENTITY" ]]; then
   /usr/bin/codesign --force --deep --options runtime --entitlements "$ENTITLEMENTS_PATH" --timestamp=none --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
 else
-  /usr/bin/codesign --force --deep --options runtime --entitlements "$ENTITLEMENTS_PATH" --sign - "$APP_BUNDLE"
+  # Ad-hoc signatures have no Team ID, so hardened runtime library validation would
+  # reject the separately signed embedded llama.framework at launch.
+  /usr/bin/codesign --force --deep --entitlements "$ENTITLEMENTS_PATH" --sign - "$APP_BUNDLE"
   echo "warning: no persistent code signing identity found; macOS privacy grants may reset after rebuilds" >&2
 fi
 
