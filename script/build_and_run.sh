@@ -70,7 +70,9 @@ bash "$SCRIPT_DIR/embed_update_helper.sh" "$APP_BUNDLE" "$BUILD_BINARY" "${SIGN_
 if [[ -n "$SIGN_IDENTITY" ]]; then
   /usr/bin/codesign --force --options runtime --entitlements "$ENTITLEMENTS_PATH" --timestamp=none --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
 else
-  /usr/bin/codesign --force --options runtime --entitlements "$ENTITLEMENTS_PATH" --sign - "$APP_BUNDLE"
+  # Ad-hoc signatures have no Team ID, so hardened runtime library validation would
+  # reject the separately signed embedded llama.framework at launch.
+  /usr/bin/codesign --force --entitlements "$ENTITLEMENTS_PATH" --sign - "$APP_BUNDLE"
   echo "warning: no persistent code signing identity found; macOS privacy grants may reset after rebuilds" >&2
 fi
 
