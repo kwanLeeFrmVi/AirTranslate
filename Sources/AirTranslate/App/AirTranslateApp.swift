@@ -20,6 +20,11 @@ struct AirTranslateApp: App {
                 .background(MenuBarPanelInstaller(session: session, controller: menuBarPanelController))
         }
         .commands {
+            CommandGroup(after: .appInfo) {
+                Button(AppUpdateCopy.checkForUpdatesMenuItem) {
+                    session.appUpdate.openPanelAndCheck()
+                }
+            }
             CommandGroup(replacing: .newItem) {}
             CaptureCommands(session: session)
             CaptionCommands(session: session)
@@ -100,7 +105,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
-        if !isTerminating { session.resumeCapturePermissionSetupIfApproved() }
+        if !isTerminating {
+            session.resumeCapturePermissionSetupIfApproved()
+            session.appUpdate.checkIfStale()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

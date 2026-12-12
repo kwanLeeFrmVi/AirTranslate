@@ -9,7 +9,10 @@ enum LiveSpeechTranscriberError: LocalizedError, Equatable, Sendable {
     var errorDescription: String? {
         switch self {
         case .audioInputBackpressure:
-            "Apple Speech stopped because audio arrived faster than it could be transcribed. Restart transcription to continue."
+            AppText.localized(
+                english: "Apple Speech stopped because audio arrived faster than it could be transcribed. Restart transcription to continue.",
+                korean: "오디오가 전사 속도보다 빠르게 들어와 Apple 전사를 중지했습니다. 전사를 다시 시작해 주세요."
+            )
         case .audioInputConversionFailed:
             AppText.localized(
                 english: "Apple Speech stopped because the audio format could not be converted. Restart transcription to continue.",
@@ -368,8 +371,10 @@ final class LiveSpeechTranscriber: @unchecked Sendable {
 
     weak var delegate: LiveSpeechTranscriberDelegate?
 
-    private static let reusablePCMBufferCount = 48
-    private static let analyzerInputBufferLimit = 32
+    // 20ms 오디오 청크 기준 약 5초의 시작·버스트 여유를 두고,
+    // 재사용 링 슬롯이 큐 한도보다 충분히 크도록 유지해 버퍼 덮어쓰기를 막는다.
+    static let analyzerInputBufferLimit = 256
+    static let reusablePCMBufferCount = 320
 
     private let audioFormat = AVAudioFormat(
         commonFormat: .pcmFormatInt16,
@@ -414,6 +419,7 @@ final class LiveSpeechTranscriber: @unchecked Sendable {
         guard SpeechTranscriber.isAvailable, !languages.isEmpty else { return [] }
 
         let maximumLanguageCount = max(1, AssetInventory.maximumReservedLocales)
+        let installedLocales = await SpeechTranscriber.installedLocales
         let matches = await withTaskGroup(of: (Int, LanguageOption?).self) { group in
             for (index, language) in languages.enumerated() {
                 group.addTask {
@@ -422,12 +428,16 @@ final class LiveSpeechTranscriber: @unchecked Sendable {
                     }
 
                     let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .progressiveTranscription)
-                    switch await AssetInventory.status(forModules: [transcriber]) {
+                    let status = await AssetInventory.status(forModules: [transcriber])
+                    let isInstalledLocale = status == .supported
+                        && ModelAvailabilityChecker.containsLocale(supportedLocale, in: installedLocales)
+                    switch ModelAvailabilityChecker.speechAvailabilityState(
+                        for: status,
+                        isInstalledLocale: isInstalledLocale
+                    ) {
                     case .installed:
                         return (index, language)
-                    case .downloading, .supported, .unsupported:
-                        return (index, nil)
-                    @unknown default:
+                    case .checking, .downloading, .downloadRequired, .unsupported, .unavailable, .failed:
                         return (index, nil)
                     }
                 }

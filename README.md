@@ -29,12 +29,12 @@ AirTranslate captures audio playing on your Mac, transcribes it live, translates
 
 ## Download
 
-Latest release **v1.27.3** · [Watch the 64-second walkthrough with English and Korean captions](https://github.com/himomohi/AirTranslate/releases/download/v1.27.1/AirTranslate-1.27.1-intro.mp4)
+Latest release **v1.27.4** · [Watch the 64-second walkthrough with English and Korean captions](https://github.com/himomohi/AirTranslate/releases/download/v1.27.1/AirTranslate-1.27.1-intro.mp4)
 
 - [Download AirTranslate.dmg](https://github.com/himomohi/AirTranslate/releases/latest/download/AirTranslate.dmg)
-- [Download AirTranslate-1.27.3.zip](https://github.com/himomohi/AirTranslate/releases/download/v1.27.3/AirTranslate-1.27.3.zip)
+- [Download AirTranslate-1.27.4.zip](https://github.com/himomohi/AirTranslate/releases/download/v1.27.4/AirTranslate-1.27.4.zip)
 - [Download AirTranslate.dmg.sha256](https://github.com/himomohi/AirTranslate/releases/latest/download/AirTranslate.dmg.sha256)
-- [AirTranslate 1.27.3 release notes](https://github.com/himomohi/AirTranslate/releases/tag/v1.27.3)
+- [AirTranslate 1.27.4 release notes](https://github.com/himomohi/AirTranslate/releases/tag/v1.27.4)
 - [View release history](Release/VERSION-HISTORY.md)
 
 The open-source DMG and ZIP are ad-hoc signed and not Apple-notarized. If macOS blocks the first launch, follow the [installation guide](docs/GETTING-STARTED.md). Check the DMG hash with:
@@ -46,7 +46,7 @@ cat AirTranslate.dmg.sha256
 
 ## App updates
 
-Select the version at the bottom left. When translation is stopped and there are no captions to review, choose **Update and Restart**. AirTranslate downloads the official DMG, checks its size and SHA-256, replaces the app after it quits and opens one copy. Choose **Download Only** to keep working. If a session starts or captions arrive during download, the app waits for you to restart.
+Choose **AirTranslate > Check for Updates…** from the menu bar or select the version badge at the bottom left. AirTranslate also re-checks automatically every 6 hours when you return to an idle window and shows live status pills (**Update available**, **Downloading…**, **Restart ready**). When translation is stopped and there are no captions to review, choose **Update and Restart**. AirTranslate downloads the official DMG, checks its size and SHA-256, replaces the app after it quits and opens one copy. Choose **Download Only** to keep working. If a session starts or captions arrive during download, the app waits for you to restart.
 
 macOS may ask for permission again after an update. If the signing identity of a certificate-signed app changes, you can keep the installed version or confirm the change for this update.
 
@@ -64,7 +64,7 @@ AirTranslate keeps the source transcript and translated text in one workspace, w
 
 | Control | Meaning |
 | --- | --- |
-| Version and download arrow | Check for updates, restart to install, or download for later. |
+| Version & update pill | Open via **AirTranslate > Check for Updates…** or bottom-left pill to check, download, or restart when ready. |
 | Apple caption mode `∿ / ✨ / ⚡` | Choose the waveform for **Realtime**, the default. Fast Captions uses shorter speech context. Quality first is available on macOS 26.4 and later. Changes during capture apply to the next session. |
 | 3-icon status capsule | Live permission, active engine, and floating caption status (click to configure or toggle) |
 | Preset dock (`Apple · Cohere · Gemini 4 · Transcribe`) | Single-row one-click workflow switch |

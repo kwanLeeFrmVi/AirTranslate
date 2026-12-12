@@ -1,3 +1,5 @@
+import Dispatch
+import Speech
 import Testing
 @testable import AirTranslate
 
@@ -31,6 +33,28 @@ struct CapturePermissionSetupTests {
         #expect(count == 1)
         #expect(await !access.authorize(status: { .denied }, request: prompt))
         #expect(count == 1)
+    }
+
+    @Test
+    func speechAuthorizationCallbackOffMainActorResumesWithoutCrash() async {
+        let access = SpeechRecognitionAccess()
+        let allowed = await access.authorize(status: { .notDetermined }) {
+            await SpeechRecognitionAccess.requestSystemAuthorization { completion in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    completion(.authorized)
+                }
+            }
+        }
+        #expect(allowed)
+
+        let denied = await access.authorize(status: { .notDetermined }) {
+            await SpeechRecognitionAccess.requestSystemAuthorization { completion in
+                DispatchQueue.global(qos: .utility).async {
+                    completion(.denied)
+                }
+            }
+        }
+        #expect(!denied)
     }
 
     @Test

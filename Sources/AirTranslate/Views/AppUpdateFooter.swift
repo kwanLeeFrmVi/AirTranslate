@@ -1,6 +1,32 @@
 import AppKit
 import SwiftUI
 
+struct AppUpdateFooterBadge: Equatable, Sendable {
+    enum Style: Equatable, Sendable {
+        case accent
+        case ready
+    }
+
+    let title: String
+    let systemImage: String
+    let style: Style
+
+    static func make(for status: AppUpdateModel.Status) -> Self? {
+        switch status {
+        case .available(let release, _):
+            Self(title: AppUpdateCopy.available(release.version), systemImage: "arrow.down.circle.fill", style: .accent)
+        case .downloading(let release, _, _):
+            Self(title: AppUpdateCopy.downloadingShort(release.version), systemImage: "arrow.down.circle", style: .accent)
+        case .ready(let release, _, _):
+            Self(title: AppUpdateCopy.readyToRestart(release.version), systemImage: "arrow.clockwise.circle.fill", style: .ready)
+        case .installing(let release):
+            Self(title: AppUpdateCopy.installingShort(release.version), systemImage: "arrow.triangle.2.circlepath.circle", style: .accent)
+        case .checking, .current, .checkFailed:
+            nil
+        }
+    }
+}
+
 struct AppUpdateFooter: View {
     let session: TranslationSessionStore
     private var model: AppUpdateModel { session.appUpdate }
@@ -13,16 +39,17 @@ struct AppUpdateFooter: View {
 
     var body: some View {
         let work = status.work
+        let badge = AppUpdateFooterBadge.make(for: status)
+        let versionLabel = installed.version.map { "v\($0)" } ?? AppUpdateCopy.unknownVersion
         Button {
             isPresented.toggle()
         } label: {
             HStack(spacing: AirTranslateDesign.Spacing.xs) {
-                Text(installed.version.map { "v\($0)" } ?? AppUpdateCopy.unknownVersion)
+                Text(versionLabel)
                     .monospacedDigit()
                     .foregroundStyle(AirTranslateDesign.Palette.textSecondary)
-                if let release = status.release {
-                    Label(AppUpdateCopy.available(release.version), systemImage: "arrow.down.circle.fill")
-                        .foregroundStyle(AirTranslateDesign.Palette.accent)
+                if let badge {
+                    footerBadgeView(badge)
                 }
             }
             .font(AirTranslateDesign.Typography.meta)
@@ -32,14 +59,30 @@ struct AppUpdateFooter: View {
         .accessibilityIdentifier("appUpdate")
         .help(AppUpdateCopy.softwareUpdate)
         .accessibilityLabel(AppUpdateCopy.softwareUpdate)
-        .accessibilityValue([installed.summary, status.release.map { AppUpdateCopy.available($0.version) }]
+        .accessibilityValue([installed.summary, badge?.title]
             .compactMap { $0 }.joined(separator: ", "))
         .popover(isPresented: $isPresented, arrowEdge: .top) {
             updatePanel
         }
+        .onChange(of: model.presentRequestID) { _, _ in
+            isPresented = true
+        }
         .task(id: work) {
             if let work { await model.perform(work, session: session) }
         }
+    }
+
+    private func footerBadgeView(_ badge: AppUpdateFooterBadge) -> some View {
+        let tint = badge.style == .ready ? AirTranslateDesign.Palette.live : AirTranslateDesign.Palette.accent
+        let fill = badge.style == .ready ? AirTranslateDesign.Palette.liveSoft : AirTranslateDesign.Palette.accentSoft
+        return Label(badge.title, systemImage: badge.systemImage)
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2)
+            .background(fill, in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(tint.opacity(0.32), lineWidth: 1)
+            }
     }
 
     private var updatePanel: some View {
@@ -69,13 +112,25 @@ struct AppUpdateFooter: View {
                         }
                         .buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("downloadAndRestart")
+                        Button(AppUpdateCopy.download) {
+                            model.startDownload(restart: false, session: session)
+                        }
+                        .accessibilityIdentifier("downloadOnly")
                     } else {
                         Text(session.canRestartForUpdate ? AppUpdateCopy.review : AppUpdateCopy.busy)
+                        if session.canRestartForUpdate {
+                            Button(AppUpdateCopy.download) {
+                                model.startDownload(restart: false, session: session)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("downloadOnly")
+                        } else {
+                            Button(AppUpdateCopy.download) {
+                                model.startDownload(restart: false, session: session)
+                            }
+                            .accessibilityIdentifier("downloadOnly")
+                        }
                     }
-                    Button(AppUpdateCopy.download) {
-                        model.startDownload(restart: false, session: session)
-                    }
-                    .accessibilityIdentifier("downloadOnly")
                     Text(AppUpdateCopy.permissionNotice).font(.caption).foregroundStyle(.secondary)
                 } else {
                     Text(AppUpdateCopy.manualDownload)
@@ -141,7 +196,11 @@ struct AppUpdateFooter: View {
     }
 }
 
-private enum AppUpdateCopy {
+enum AppUpdateCopy {
+    static let checkForUpdatesMenuItem = AppText.localized(
+        english: "Check for Updates…", korean: "업데이트 확인…",
+        japanese: "アップデートを確認…", chineseSimplified: "检查更新…"
+    )
     static let softwareUpdate = AppText.localized(
         english: "Software Update", korean: "소프트웨어 업데이트", japanese: "ソフトウェアアップデート", chineseSimplified: "软件更新"
     )
@@ -264,6 +323,27 @@ private enum AppUpdateCopy {
         AppText.localized(
             english: "Update \(version) available", korean: "\(version) 업데이트 가능",
             japanese: "\(version) にアップデート可能", chineseSimplified: "可更新至 \(version)"
+        )
+    }
+
+    static func downloadingShort(_ version: String) -> String {
+        AppText.localized(
+            english: "Downloading \(version)…", korean: "\(version) 다운로드 중…",
+            japanese: "\(version) をダウンロード中…", chineseSimplified: "正在下载 \(version)…"
+        )
+    }
+
+    static func readyToRestart(_ version: String) -> String {
+        AppText.localized(
+            english: "Restart for \(version)", korean: "\(version) 재시작 준비됨",
+            japanese: "\(version) 再起動の準備完了", chineseSimplified: "重启以更新至 \(version)"
+        )
+    }
+
+    static func installingShort(_ version: String) -> String {
+        AppText.localized(
+            english: "Updating to \(version)…", korean: "\(version) 설치 준비 중…",
+            japanese: "\(version) を準備中…", chineseSimplified: "正在准备更新至 \(version)…"
         )
     }
 }

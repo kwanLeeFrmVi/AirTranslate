@@ -110,4 +110,31 @@ struct LiveSpeechTranscriberBackpressureTests {
             ]
         )
     }
+
+    @Test
+    func defaultBufferLimitAbsorbsStartupBurstAndPreservesReusablePoolHeadroom() async {
+        let defaultLimit = LiveSpeechTranscriber.analyzerInputBufferLimit
+        #expect(defaultLimit >= 200)
+        #expect(LiveSpeechTranscriber.reusablePCMBufferCount > defaultLimit)
+
+        let recorder = AppleSpeechBackpressureRecorder()
+        let transcriber = LiveSpeechTranscriber(authorizationRequester: { false })
+        transcriber.delegate = recorder
+        let queue: SpeechAnalyzerInputQueue<Int> = transcriber.makeInputQueueForTesting()
+
+        // 20ms 오디오 버퍼 100개(2초) 시작 버스트가 소비자 진입 전에 쌓여도 실패하지 않아야 한다.
+        let burstAccepted = (0..<100).map { queue.yield($0) }
+        #expect(burstAccepted.allSatisfy { $0 == .enqueued })
+        #expect(recorder.errors.isEmpty)
+
+        // 기본 한도를 채운 뒤 초과 입력은 여전히 제어된 백프레셔 오류로 중단해야 한다.
+        let restAccepted = (100..<defaultLimit).map { queue.yield($0) }
+        #expect(restAccepted.allSatisfy { $0 == .enqueued })
+        #expect(queue.yield(defaultLimit) == .dropped)
+        #expect(
+            recorder.errors == [
+                .audioInputBackpressure(bufferLimit: defaultLimit)
+            ]
+        )
+    }
 }

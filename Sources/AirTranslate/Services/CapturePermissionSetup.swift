@@ -36,15 +36,22 @@ final class SpeechRecognitionAccess {
     static let shared = SpeechRecognitionAccess()
     private var pending: Task<Bool, Never>?
 
-    func authorize(
-        status: () -> CapturePermissionStatus = { CapturePermissionStatus.read(.speechRecognition) },
-        request: @escaping @MainActor () async -> Bool = {
-            await withCheckedContinuation { continuation in
-                SFSpeechRecognizer.requestAuthorization { result in
-                    continuation.resume(returning: result == .authorized)
-                }
+    // TCC 완료 핸들러는 백그라운드 XPC 큐에서 실행되므로 MainActor 격리를 전파하지 않는다.
+    nonisolated static func requestSystemAuthorization(
+        _ request: @Sendable (@escaping @Sendable (SFSpeechRecognizerAuthorizationStatus) -> Void) -> Void = {
+            SFSpeechRecognizer.requestAuthorization($0)
+        }
+    ) async -> Bool {
+        await withCheckedContinuation { continuation in
+            request { result in
+                continuation.resume(returning: result == .authorized)
             }
         }
+    }
+
+    func authorize(
+        status: () -> CapturePermissionStatus = { CapturePermissionStatus.read(.speechRecognition) },
+        request: @escaping @MainActor () async -> Bool = { await SpeechRecognitionAccess.requestSystemAuthorization() }
     ) async -> Bool {
         switch status() {
         case .allowed: return true

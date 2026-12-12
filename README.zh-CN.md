@@ -25,12 +25,12 @@ AirTranslate 会捕获 Mac 正在播放的音频，实时转写；当你选择�
 
 ## 下载
 
-最新版本 **v1.27.3** · [观看 64 秒介绍视频（英韩双语字幕）](https://github.com/himomohi/AirTranslate/releases/download/v1.27.1/AirTranslate-1.27.1-intro.mp4)
+最新版本 **v1.27.4** · [观看 64 秒介绍视频（英韩双语字幕）](https://github.com/himomohi/AirTranslate/releases/download/v1.27.1/AirTranslate-1.27.1-intro.mp4)
 
 - [下载 AirTranslate.dmg](https://github.com/himomohi/AirTranslate/releases/latest/download/AirTranslate.dmg)
-- [下载 AirTranslate-1.27.3.zip](https://github.com/himomohi/AirTranslate/releases/download/v1.27.3/AirTranslate-1.27.3.zip)
+- [下载 AirTranslate-1.27.4.zip](https://github.com/himomohi/AirTranslate/releases/download/v1.27.4/AirTranslate-1.27.4.zip)
 - [下载 AirTranslate.dmg.sha256](https://github.com/himomohi/AirTranslate/releases/latest/download/AirTranslate.dmg.sha256)
-- [AirTranslate 1.27.3 发布说明](https://github.com/himomohi/AirTranslate/releases/tag/v1.27.3)
+- [AirTranslate 1.27.4 发布说明](https://github.com/himomohi/AirTranslate/releases/tag/v1.27.4)
 - [查看版本历史](Release/VERSION-HISTORY.md)
 
 开源 DMG 和 ZIP 使用 ad-hoc 签名，尚未经过 Apple 公证。若首次启动被阻止，请参阅[安装指南](docs/GETTING-STARTED.md)。可用以下命令检查 DMG 哈希：
@@ -42,7 +42,7 @@ cat AirTranslate.dmg.sha256
 
 ## 应用更新
 
-点击左下角的版本号。翻译已停止且没有需要查看的字幕时，选择 **更新并重新启动**。应用会下载官方 DMG，核对大小和 SHA-256，退出后替换应用，再只启动一个实例。要继续工作，请选择 **仅下载**。如果下载过程中开始翻译或出现字幕，应用将等待你手动重新启动。
+在菜单栏选择 **AirTranslate > 检查更新…**，或点击左下角的版本徽章。长期运行时回到空闲窗口也会每 6 小时自动复查，并通过底部状态胶囊显示 **可更新 · 正在下载 · 重启以更新**。翻译已停止且没有需要查看的字幕时，选择 **更新并重新启动**。应用会下载官方 DMG，核对大小和 SHA-256，退出后替换应用，再只启动一个实例。要继续工作，请选择 **仅下载**。如果下载过程中开始翻译或出现字幕，应用将等待你手动重新启动。
 
 更新后 macOS 可能会再次请求权限。如果使用证书签名的应用更换了签名身份，你可以保留当前版本，也可以只确认本次更新。
 
@@ -60,7 +60,7 @@ AirTranslate 在一个工作区中保留原文转写和译文，每个图标控�
 
 | 控件位置 | 说明 |
 | --- | --- |
-| 版本号和下载箭头 | 检查更新，立即安装或仅下载。 |
+| 版本号与更新胶囊 | 通过 **AirTranslate > 检查更新…** 或左下角胶囊检查更新、查看下载进度或准备重启。 |
 | Apple 字幕模式 `∿ / ✨ / ⚡` | 点击波形图标可返回默认的**实时**模式。快速字幕按较短的语音片段识别。质量优先需要 macOS 26.4 或更高版本。采集期间的更改将在下次采集时生效。 |
 | 中央 3 图标状态胶囊 | 音频权限、当前引擎与悬浮字幕状态（点击直达设置或开关） |
 | 预设栏 (`Apple · Cohere · Gemini 4 · Transcribe`) | 单行一键工作流切换 |

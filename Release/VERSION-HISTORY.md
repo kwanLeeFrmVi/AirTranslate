@@ -1,5 +1,9 @@
 # AirTranslate Version History
 
+## 1.27.4 - 2026-12-12
+
+Build **1274** fixes three Apple Mode failures on macOS (speech authorization callback isolation crash, startup audio backpressure overflow, and false language-pack download prompts after releasing speech assets) and makes updates easier with **AirTranslate > Check for Updates…**, 6-hour automatic re-checks on app activation, and live footer status pills.
+
 ## 1.27.3 - 2026-12-12
 
 Build **1273** combines download and restart when idle, keeps download-only available during translation, and avoids duplicate speech permission requests. A change of signing identity on certificate-signed installations requires a choice before replacement.

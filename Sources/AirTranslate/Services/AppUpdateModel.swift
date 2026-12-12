@@ -35,12 +35,39 @@ final class AppUpdateModel {
     }
 
     static let installed = RunningAppVersion.current()
+    static let automaticCheckInterval: TimeInterval = 6 * 3600
     var status: Status = .checking
+    private(set) var presentRequestID = 0
+    private(set) var lastCheckedAt: Date?
     private var handoff: AppUpdateInstaller.Handoff?
     @ObservationIgnored private var installerFile: URL?
     private(set) var isReadyToTerminate = false
     var isFinishingUpdate: Bool { handoff != nil }
     @ObservationIgnored private var installation: Task<Void, Never>?
+
+    private var isIdleCheckable: Bool {
+        switch status {
+        case .current, .checkFailed: true
+        default: false
+        }
+    }
+
+    func openPanelAndCheck() {
+        presentRequestID += 1
+        if isIdleCheckable {
+            status = .checking
+        }
+    }
+
+    func checkIfStale(now: Date = Date(), interval: TimeInterval = automaticCheckInterval) {
+        guard isIdleCheckable else { return }
+        if let lastCheckedAt, now.timeIntervalSince(lastCheckedAt) < interval { return }
+        status = .checking
+    }
+
+    func recordCheckCompleted(at date: Date = Date()) {
+        lastCheckedAt = date
+    }
 
     func startDownload(restart: Bool, session: TranslationSessionStore) {
         guard case .available(let release, _) = status, let image = release.diskImage,
@@ -108,9 +135,11 @@ final class AppUpdateModel {
             do {
                 let release = try await AppUpdateService.check(installedVersion: Self.installed.version)
                 guard !Task.isCancelled, status.work == work else { return }
+                recordCheckCompleted()
                 status = release.map { .available($0, downloadFailed: false) } ?? .current
             } catch {
                 guard !Task.isCancelled, status.work == work else { return }
+                recordCheckCompleted()
                 status = .checkFailed
             }
         case .download(let release, let image, let restart):

@@ -41,6 +41,69 @@ struct AppUpdateTransactionTests {
         guard case .available = model.status else { Issue.record("이전 앱 유지 후 대기로 돌아오지 않았습니다"); return }
     }
 
+    @Test func menuCheckAndStaleRefreshRespectActiveUpdateStates() {
+        let model = AppUpdateModel()
+        let url = URL(fileURLWithPath: "/fixture.dmg")
+        let image = AppUpdateRelease.DiskImage(url: url, size: 1, sha256: String(repeating: "0", count: 64))
+        let release = AppUpdateRelease(version: "1.27.4", notesURL: url, diskImage: image)
+        let baseline = Date(timeIntervalSince1970: 1_700_000_000)
+
+        model.status = .current
+        model.recordCheckCompleted(at: baseline)
+        model.checkIfStale(now: baseline.addingTimeInterval(3600))
+        #expect(model.status.work == nil)
+
+        model.checkIfStale(now: baseline.addingTimeInterval(AppUpdateModel.automaticCheckInterval))
+        #expect(model.status.work == .check)
+
+        model.status = .checkFailed
+        let beforeOpen = model.presentRequestID
+        model.openPanelAndCheck()
+        #expect(model.presentRequestID == beforeOpen + 1)
+        #expect(model.status.work == .check)
+
+        model.status = .ready(release, url, failure: nil)
+        model.openPanelAndCheck()
+        #expect(model.presentRequestID == beforeOpen + 2)
+        guard case .ready = model.status else {
+            Issue.record("다운로드 완료 상태를 메뉴 업데이트 확인이 덮어썼습니다")
+            return
+        }
+        model.checkIfStale(now: baseline.addingTimeInterval(AppUpdateModel.automaticCheckInterval * 2))
+        guard case .ready = model.status else {
+            Issue.record("주기적 재확인이 다운로드 완료 상태를 덮어썼습니다")
+            return
+        }
+    }
+
+    @Test func footerBadgeReflectsUpdateLifecycleStates() {
+        let url = URL(fileURLWithPath: "/fixture.dmg")
+        let image = AppUpdateRelease.DiskImage(url: url, size: 1, sha256: String(repeating: "0", count: 64))
+        let release = AppUpdateRelease(version: "1.27.4", notesURL: url, diskImage: image)
+
+        #expect(AppUpdateFooterBadge.make(for: .checking) == nil)
+        #expect(AppUpdateFooterBadge.make(for: .current) == nil)
+        #expect(AppUpdateFooterBadge.make(for: .checkFailed) == nil)
+
+        let available = AppUpdateFooterBadge.make(for: .available(release, downloadFailed: false))
+        #expect(available?.systemImage == "arrow.down.circle.fill")
+        #expect(available?.style == .accent)
+        #expect(available?.title.contains("1.27.4") == true)
+
+        let downloading = AppUpdateFooterBadge.make(for: .downloading(release, image, restart: true))
+        #expect(downloading?.systemImage == "arrow.down.circle")
+        #expect(downloading?.title != available?.title)
+
+        let ready = AppUpdateFooterBadge.make(for: .ready(release, url, failure: nil))
+        #expect(ready?.systemImage == "arrow.clockwise.circle.fill")
+        #expect(ready?.style == .ready)
+        #expect(ready?.title != available?.title)
+
+        let installing = AppUpdateFooterBadge.make(for: .installing(release))
+        #expect(installing?.systemImage == "arrow.triangle.2.circlepath.circle")
+        #expect(installing?.title != ready?.title)
+    }
+
     @Test func certificateSignedAppRequiresSameDesignatedRequirement() throws {
         let original = URL(fileURLWithPath: "/usr/bin/true")
         try UpdateBundle.checkSigningContinuity(from: original, to: original)

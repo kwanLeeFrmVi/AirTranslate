@@ -113,12 +113,20 @@ enum ModelAvailabilityChecker {
 
         let transcriber = SpeechTranscriber(locale: supportedLocale, preset: .progressiveTranscription)
         let status = await AssetInventory.status(forModules: [transcriber])
+        let isInstalledLocale: Bool
+        if status == .supported {
+            let installedLocales = await SpeechTranscriber.installedLocales
+            isInstalledLocale = Self.containsLocale(supportedLocale, in: installedLocales)
+        } else {
+            isInstalledLocale = false
+        }
+        let state = speechAvailabilityState(for: status, isInstalledLocale: isInstalledLocale)
 
         return ModelAvailability(
-            state: availabilityState(for: status),
+            state: state,
             detail: AppText.speechModelAvailabilityDetail(
                 source: language.localizedTitle,
-                status: availabilityState(for: status).title
+                status: state.title
             )
         )
     }
@@ -163,8 +171,16 @@ enum ModelAvailabilityChecker {
         )
     }
 
-    private static func availabilityState(
-        for status: AssetInventory.Status
+    static func containsLocale(_ target: Locale, in locales: [Locale]) -> Bool {
+        let targetID = target.identifier(.bcp47)
+        return locales.contains {
+            $0.identifier(.bcp47).caseInsensitiveCompare(targetID) == .orderedSame
+        }
+    }
+
+    static func speechAvailabilityState(
+        for status: AssetInventory.Status,
+        isInstalledLocale: Bool
     ) -> ModelAvailabilityState {
         switch status {
         case .installed:
@@ -172,7 +188,7 @@ enum ModelAvailabilityChecker {
         case .downloading:
             .downloading
         case .supported:
-            .downloadRequired
+            isInstalledLocale ? .installed : .downloadRequired
         case .unsupported:
             .unsupported
         @unknown default:

@@ -4,6 +4,21 @@ All notable changes to AirTranslate are documented in this file.
 
 Former README release highlights: [English](Release/README-HISTORY/README.md), [한국어](Release/README-HISTORY/README.ko.md), [日本語](Release/README-HISTORY/README.ja.md), [简体中文](Release/README-HISTORY/README.zh-CN.md).
 
+## 1.27.4 - 2026-12-12
+
+### Fixed
+
+- Isolated `SFSpeechRecognizer.requestAuthorization` behind a `nonisolated` boundary so background TCC callbacks no longer trigger a Swift 6 `@MainActor` crash when requesting speech recognition access.
+- Raised Apple live speech input queue capacity (`analyzerInputBufferLimit = 256`, `reusablePCMBufferCount = 320`) so startup ScreenCaptureKit audio bursts and cold model initialization no longer trigger fatal backpressure errors, and localized the backpressure message in Korean.
+- Cross-checked `SpeechTranscriber.installedLocales` when `AssetInventory.status(forModules:)` reports `.supported` after `AssetInventory.release(reservedLocale:)`, preventing false language-pack download prompts and restoring installed-locale discovery for Apple auto-detection.
+
+### Changed
+
+- Added **AirTranslate > Check for Updates…** to the macOS menu bar to open the update popover and check immediately from anywhere in the app.
+- Added automatic throttled update re-checks (every 6 hours) when returning to a long-running AirTranslate window, without interrupting an available, downloading, or ready update.
+- Upgraded the bottom-left update indicator into a live status pill that clearly distinguishes **Update available**, **Downloading…**, **Restart ready**, and **Updating…**, and promoted **Download Only** to the primary button when captions are on screen for review.
+- Refreshed `docs/assets/airtranslate-workspace.jpg` and added Before / After comparison card `docs/assets/airtranslate-1.27.4-before-after.png`.
+
 ## 1.27.3 - 2026-12-12
 
 ### Changed

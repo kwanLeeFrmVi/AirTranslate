@@ -13,9 +13,9 @@ The current public DMG and ZIP are ad-hoc signed and not Apple-notarized. macOS 
 
 ## Update AirTranslate
 
-1. Select the version at the bottom left of the main window. The panel shows the installed build and lets you check for the latest stable GitHub release.
+1. Choose **AirTranslate > Check for Updates…** from the menu bar, or select the version badge at the bottom left of the main window. AirTranslate also re-checks automatically every 6 hours when you return to an idle window, and displays live footer status pills (**Update available**, **Downloading…**, **Restart ready**).
 2. With translation stopped and the caption board empty, choose **Update and Restart** to download, verify and install. AirTranslate checks the official disk image’s size and SHA-256 and opens one copy after the existing app quits.
-3. To keep working, choose **Download Only**. If you start translating or captions appear during the download, installation waits. Save any captions you need, stop translation and choose **Update and Restart**.
+3. To keep working or review existing captions first, choose **Download Only**. If you start translating or captions appear during the download, installation waits and the footer switches to **Restart ready**. Save any captions you need, stop translation and choose **Update and Restart**.
 4. If a certificate-signed installation has a different signing identity from the update, choose **Keep Current Version** or **Update and Restart Anyway**. The decision applies only to this download. macOS can request permissions again.
 
 **Upgrading from 1.27.1 or earlier?** Install the current version manually once. Choose **Open Installer** or [download the DMG](https://github.com/himomohi/AirTranslate/releases/latest/download/AirTranslate.dmg), quit AirTranslate, and drag the new app into Applications. Launch it from Applications. Follow the same steps if the app is on a disk image, you lack write access, or macOS prevents the restart.
