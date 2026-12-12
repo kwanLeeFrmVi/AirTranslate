@@ -5,8 +5,12 @@ APP_BUNDLE="$1"
 BUILD_DIRECTORY="$(dirname "$2")"
 CHECKOUTS="$3/checkouts"
 
-install -m 644 "$BUILD_DIRECTORY/mlx-swift_Cmlx.bundle/Contents/Resources/default.metallib" \
-  "$APP_BUNDLE/Contents/MacOS/mlx.metallib"
+MLX_BUNDLE="$BUILD_DIRECTORY/mlx-swift_Cmlx.bundle"
+[[ -s "$MLX_BUNDLE/Contents/Resources/default.metallib" ]] || {
+  echo "Missing MLX shader library in $MLX_BUNDLE" >&2
+  exit 1
+}
+/usr/bin/ditto "$MLX_BUNDLE" "$APP_BUNDLE/Contents/Resources/mlx-swift_Cmlx.bundle"
 
 THIRD_PARTY="$APP_BUNDLE/Contents/Resources/ThirdParty"
 mkdir -p "$THIRD_PARTY"
